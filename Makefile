@@ -155,6 +155,7 @@ UPROGS=\
 	$U/_dorphan\
 	$U/_sync\
 	$U/_uthreadtest\
+	$U/_pgtbl\
 
 fs.img: mkfs/mkfs README $(UPROGS)
 	mkfs/mkfs fs.img README $(UPROGS)

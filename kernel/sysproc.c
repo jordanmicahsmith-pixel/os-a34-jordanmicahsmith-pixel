@@ -1,4 +1,5 @@
 #include "types.h"
+#include "vmstat.h"
 #include "riscv.h"
 #include "defs.h"
 #include "param.h"
@@ -109,4 +110,37 @@ sys_uptime(void)
   xticks = ticks;
   release(&tickslock);
   return xticks;
+}
+
+uint64
+sys_vmprint(void)
+{
+  vmprint(myproc()->pagetable);
+  return 0;
+}
+
+uint64
+sys_vmstat(void)
+{
+  uint64 uaddr;
+  argaddr(0, &uaddr);
+  struct proc *p = myproc();
+  struct vmstat st;
+
+  st.sz = p->sz;
+  uint64 npages = PGROUNDUP(p->sz) / PGSIZE;
+  uint64 resident = 0;
+  for(uint64 va = 0; va < PGROUNDUP(p->sz); va += PGSIZE){
+    pte_t *pte = walk(p->pagetable, va, 0);
+    if(pte && (*pte & PTE_V))
+      resident++;
+  }
+  st.resident = resident;
+  st.lazy = npages - resident;
+  st.ptpages = vmptpages(p->pagetable);
+  st.freepages = kfreepages();
+
+  if(copyout(p->pagetable, p->sz, uaddr, (char *)&st, sizeof(st)) < 0)
+    return -1;
+  return 0;
 }
